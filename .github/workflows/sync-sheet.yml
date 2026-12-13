@@ -1,0 +1,54 @@
+name: Sync from the official sheet
+
+# Every day at 08:00 Vietnam time (01:00 UTC) until 1 Jan 2027.
+# GitHub may start scheduled runs a few minutes late.
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: sync-sheet
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stop after 1 Jan 2027 (Vietnam time)
+        id: window
+        run: |
+          today=$(TZ=Asia/Ho_Chi_Minh date +%Y%m%d)
+          echo "today=$today"
+          if [ "$today" -gt 20270101 ]; then echo "run=false" >> "$GITHUB_OUTPUT"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.window.outputs.run == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.window.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Update index.html from the sheet
+        if: steps.window.outputs.run == 'true'
+        run: |
+          pip install --quiet openpyxl==3.1.5
+          python scripts/sync_sheet.py
+
+      - name: Commit and publish if anything changed
+        if: steps.window.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then echo "Nothing changed."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Sync schedule and travel info from the official sheet ($(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d))"
+          git push
+          # Pushes made by this workflow don't start a Pages build on their own, so request one.
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "Pages build request failed; it will build on the next push."

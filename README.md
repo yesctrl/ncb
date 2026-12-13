@@ -9,6 +9,8 @@ Map, bilingual event schedule and travel info for **Nổ Cái Bùm 2026 – Mi�
 |---|---|
 | `index.html` | The whole site: map, event schedule (Vietnamese and English), river crossings, and the Travel info tab (transport contacts, ferry hours, packing tips, with an English / Tiếng Việt switch). Uses Leaflet 1.9.4 from cdnjs. |
 | `basemap.json` | Rivers, roads and coastline drawn on the map, from OpenStreetMap. |
+| `scripts/sync_sheet.py` | Rebuilds the schedule and travel info in `index.html` from the official sheet. |
+| `.github/workflows/sync-sheet.yml` | Runs that script every day at 08:00 Vietnam time until 1 Jan 2027. |
 | `LICENSE` | MIT licence for the code. |
 
 The schedule comes from the festival's draft info package and may change; check times and venues with the organisers. Small river ferries change hours and sometimes stop running.
@@ -31,7 +33,25 @@ https://docs.google.com/spreadsheets/d/1neq-x2o3h7hONuaqTAYSpPcslo3kgpGRRNBaQJLr
 
 The English wording (`en` fields) comes from the English version of the same package, whose rows line up one-to-one with the Vietnamese sheet.
 
-**Never copy** the sheet's internal columns to the site: `Đã có info?` and `NOTES` are organiser to-dos, not visitor information.
+**Never copy** the sheet's internal columns to the site: `Đã có info?` and `NOTES` are organiser to-dos, not visitor information. The sync script never reads them. The unlabelled column P is only used to show the fixed phrase "May be rescheduled" (or "May be cancelled") when it mentions that.
+
+### Automatic daily sync
+
+Every day at **08:00 Vietnam time until 1 Jan 2027**, a GitHub Action (`.github/workflows/sync-sheet.yml`) runs `scripts/sync_sheet.py`. It:
+
+1. downloads the official Vietnamese sheet and the English version (both must stay shared as "anyone with the link can view");
+2. rebuilds `events` and `travel` in `index.html` from them;
+3. commits the change if anything differs, which republishes GitHub Pages and Vercel within a few minutes.
+
+So **for the schedule and travel info, edit the sheet, not `index.html`**: hand edits to `events` or `travel` are overwritten at the next sync. Venue pins (`venues`), ferry pins (`ferries`) and river crossings (`crossings`) are never touched by the sync and are still edited by hand.
+
+How it reads the sheet:
+
+- **Dates:** the `NGÀY` cell on the first row of each day applies to the rows below it. "Xuyên suốt từ 25/12…" and "…29/12…" become the two "every day" sections.
+- **Map pins:** an event gets a pin when its venue text names a pinned place (for example "Ao Bà Om", "Mocay Farmstay", "Vila Basi"). A new venue appears without a Map button until a pin is added to `venues` and a matching name to `PINS` in the script.
+- **English:** taken from the same row of the English sheet when that row has the same time. If the English sheet hasn't been updated, the site keeps the last known English title for that event, or shows the Vietnamese only.
+
+If the sheet's layout changes so much that the script can't read it (header moved, under 20 events, a ferry with no pin), the run **fails and changes nothing**, and GitHub emails the repo owner. To run it by hand: **Actions → Sync from the official sheet → Run workflow**, or locally `pip install openpyxl` then `python scripts/sync_sheet.py`.
 
 ### Where the data lives
 
@@ -49,7 +69,7 @@ All the site's content is in one block near the top of `index.html`:
 </script>
 ```
 
-It is plain JSON. Edit it, keep it valid, and the page redraws from it. You don't need to touch the page code for content changes.
+It is plain JSON. Edit it, keep it valid, and the page redraws from it. You don't need to touch the page code for content changes. Remember that `events` and `travel` are rewritten by the daily sync.
 
 ### Event fields
 
