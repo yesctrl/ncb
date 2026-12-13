@@ -106,8 +106,7 @@ It is plain JSON. Edit it, keep it valid, and the page redraws from it. You don'
    python -c "import re,json;s=open('index.html',encoding='utf-8').read();json.loads(re.search(r'id=\"data\" type=\"application/json\">(.*?)</script>',s,re.S).group(1).replace(r'<\\/','</'));print('JSON OK')"
    ```
 3. Preview locally (optional): `python -m http.server 8000` in this folder, then open http://localhost:8000.
-4. Commit to `main`. GitHub Pages republishes automatically, usually within a minute or two.
-5. Update the Vercel copy: it redeploys by itself on each push once the Vercel GitHub app has access to this repo. Until then, run `vercel deploy --prod` from a checkout linked to the `ncb` Vercel project.
+4. Commit to `main`. Both GitHub Pages and Vercel republish automatically, usually within a minute or two.
 
 Inside the JSON, write `<\/` instead of `</` if text ever contains a closing tag. Ordinary text, accents and emoji need no escaping.
 
