@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nổ Cái Bùm 2026 Map</title>
+<meta name="claude:search" content="A map and schedule for a week-long arts festival in the Mekong Delta, Vietnam. The map tab draws rivers, roads and ferry crossings with event venues coloured by area and a day picker; the schedule tab lists every event by day with venue, access and host. Also: festival guide, venue map, event programme.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;
+/* brand: maroon #611430, red #d62a31, sky #59b6cd, pink #f594bf, yellow #ffe701, orange #f15a25, olive #727343 */
+--bg:light-dark(#fdf7f6,#1a0b12);--panel:light-dark(#ffffff,#24111a);--ink:light-dark(#2a0d18,#fbeef3);--mute:light-dark(#6e5560,#c9aab7);--line:light-dark(#efdfe2,#3e2331);
+--brand:light-dark(#611430,#f7b0cf);--red:light-dark(#d62a31,#ff6a6f);--sky:light-dark(#2f9ab8,#6cc6dc);--pinkc:light-dark(#e2609c,#f594bf);
+--band:light-dark(#ffffff,#1a0b12);
+--land:light-dark(#fffdf9,#1f1017);--water:light-dark(#bfe3ee,#1d4a57);--sea:light-dark(#a9d8e6,#183f4b);
+--ra:light-dark(#f2c400,#b59a12);--rb:light-dark(#f6b48f,#7a4a38);--rc:light-dark(#eadbd3,#46303a);--st:light-dark(#efe4dc,#33212a);
+--city:light-dark(#d62a31,#ff5a5f);--batri:light-dark(#59b6cd,#6cc6dc);--mocay:light-dark(#727343,#a7a85e);--travinh:light-dark(#f594bf,#f594bf);
+--soft:light-dark(#fbeef0,#2e1722);--focus:light-dark(#2f9ab8,#6cc6dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.top{position:relative;overflow:hidden;background:var(--band);color:var(--ink);padding:18px max(4vw,16px) 0;border-bottom:3px solid var(--brand)}
+.wm{margin:0;font:800 clamp(38px,5.4vw,62px)/.9 "Baloo 2","Be Vietnam Pro",sans-serif;letter-spacing:-.01em;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .28em;position:relative}
+.wm .w1{color:var(--brand)}
+.wm .w2{color:var(--sky);display:inline-block;transform:rotate(-5deg) translateY(-.06em)}
+.wm .w3{color:var(--red);display:inline-block;transform:rotate(3deg)}
+.lock{margin:6px 0 0;font:700 clamp(17px,1.9vw,22px)/1.1 "Baloo 2","Be Vietnam Pro",sans-serif;display:flex;gap:.5em;flex-wrap:wrap;position:relative}
+.lock .r{color:var(--red)}.lock .p{color:var(--pinkc)}
+nav{display:flex;gap:6px;margin-top:14px;padding-bottom:12px;position:relative}
+nav a{padding:9px 18px;border-radius:999px;text-decoration:none;font:700 16px/1.5 "Baloo 2","Be Vietnam Pro",sans-serif;color:var(--brand);min-height:44px;display:inline-flex;align-items:center;border:2px solid var(--brand);background:var(--band)}
+nav a[aria-current=page]{background:var(--brand);color:var(--band)}
+.bar-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px max(4vw,16px)}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:7px}
+.chip[aria-pressed=true]{background:var(--brand);color:var(--band);border-color:var(--brand)}
+.chip .sw{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.sp{flex:1}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line)}
+#mapwrap{position:relative}
+#map{height:62vh;min-height:420px;background:var(--land);font:inherit}
+#load{position:absolute;left:12px;bottom:12px;z-index:800;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--mute)}
+#panel{padding:18px max(4vw,16px) 28px;background:var(--panel);border-top:1px solid var(--line)}
+@media(min-width:960px){.mapgrid{grid-template-columns:minmax(0,1fr) 380px}#map{height:max(480px,calc(100vh - var(--top,260px)))}#panel{border-top:0;border-left:1px solid var(--line);height:max(480px,calc(100vh - var(--top,260px)));overflow:auto;padding:18px 20px 28px}}
+#panel h2{font:800 23px/1.15 "Baloo 2","Be Vietnam Pro",sans-serif;color:var(--brand);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+#panel h3{font-size:14px;margin:18px 0 2px;color:var(--mute);font-weight:600;display:flex;gap:7px;align-items:center}
+.sub{margin:0 0 6px;color:var(--mute);font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+ul.vl{list-style:none;margin:0;padding:0}
+.vl button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:8px 4px;cursor:pointer;min-height:44px}
+.vl button:hover{background:var(--soft)}
+.vl b{display:block;font-weight:600;font-size:15px}
+.vl span{display:block;color:var(--mute);font-size:13.5px}
+.vl .tm{display:inline;color:var(--red);font-weight:700;font-variant-numeric:tabular-nums;margin-right:6px}
+.note{font-size:14px;color:var(--mute);margin:8px 0 4px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+#map path.w{fill:var(--water);fill-opacity:1;stroke:none}
+#map path.sea{fill:var(--sea);fill-opacity:1;stroke:none}
+#map path.ra{stroke:var(--ra)}#map path.rb{stroke:var(--rb)}#map path.rc{stroke:var(--rc)}#map path.st{stroke:var(--st)}
+#map path.rf{stroke:var(--mute);stroke-dasharray:4 5}
+#map path.xl{stroke:var(--brand);stroke-dasharray:2 6;stroke-linecap:round;fill:none}
+.xk{display:inline-block;width:22px;border-top:2.5px dotted var(--brand)}
+.pin{display:block;width:16px;height:16px;border-radius:50%;background:var(--c);border:2.5px solid var(--panel);box-shadow:0 0 0 1px var(--c)}
+.pin.hub{background:var(--brand);box-shadow:0 0 0 1px var(--brand);border-radius:3px}
+.pin.dim{opacity:.28}
+.fm{display:block;width:11px;height:11px;border-radius:50%;background:var(--ra);border:2px solid var(--brand)}
+.al{font:800 17px/1.1 "Baloo 2","Be Vietnam Pro",sans-serif;color:var(--brand);white-space:nowrap;text-shadow:0 0 3px var(--land),0 0 3px var(--land),0 0 6px var(--land)}
+.leaflet-tooltip.lbl{background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:none;font:600 13px/1.2 "Be Vietnam Pro",sans-serif;padding:3px 7px;border-radius:5px}
+.leaflet-tooltip.lbl::before{display:none}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.leaflet-popup-content{margin:12px 14px;font:14px/1.45 "Be Vietnam Pro",sans-serif}
+.leaflet-popup-content a{color:var(--sky);font-weight:600}
+.leaflet-popup-content h4{margin:0 0 6px;font:800 17px/1.2 "Baloo 2","Be Vietnam Pro",sans-serif;color:var(--brand)}
+.leaflet-popup-content ul{margin:6px 0 0;padding-left:18px}
+.leaflet-container a.leaflet-popup-close-button{color:var(--mute)}
+.leaflet-bar a{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.leaflet-control-attribution{background:color-mix(in srgb,var(--panel) 85%,transparent)!important;color:var(--mute)}
+.leaflet-control-attribution a{color:var(--ink)}
+#v-schedule .wrap{max-width:1000px;margin:0 auto;padding:8px max(4vw,16px) 48px}
+.draft{background:var(--soft);border-left:4px solid var(--pinkc);border-radius:10px;padding:12px 14px;font-size:14.5px;margin:14px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 8px}
+.scroll{display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px;scrollbar-width:thin}
+.scroll a{flex:none;padding:8px 12px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap}
+.day{margin-top:26px}
+.day>h2{font:800 clamp(26px,3vw,34px)/1.05 "Baloo 2","Be Vietnam Pro",sans-serif;color:var(--brand);margin:0 0 4px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.day>h2 .ar{font-size:15px;font-weight:600;color:var(--mute);display:inline-flex;gap:6px;align-items:center}
+.day>p{margin:0 0 6px;color:var(--mute);font-size:14px}
+.ev{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.ev .t{font:800 19px/1.3 "Baloo 2","Be Vietnam Pro",sans-serif;color:var(--red);font-variant-numeric:tabular-nums}
+.ev .ty{display:inline-block;font-size:13px;font-weight:600;color:var(--brand);background:var(--soft);border-radius:999px;padding:1px 9px;margin-bottom:4px}
+.ev h3{margin:0;font-size:17px;line-height:1.3;font-weight:600}
+.ev .en{margin:2px 0 0;color:var(--mute);font-size:15px}
+.ev .meta{margin:6px 0 0;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute);align-items:center}
+.ev .meta .vn{color:var(--ink)}
+.ev .warn{color:var(--ink);font-weight:600}
+.mapbtn{color:var(--brand);border:1.5px solid var(--brand);background:var(--panel);border-radius:6px;padding:2px 10px;font-size:13px;font-weight:600;cursor:pointer;min-height:30px}
+@media(max-width:600px){.ev{grid-template-columns:minmax(0,1fr);gap:4px}#map{height:58vh}.top p{font-size:15px}}
+@media(max-width:760px){#days{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}#days .chip{flex:none}#days .sp{display:none}}
+footer{padding:18px max(4vw,16px) 30px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+footer p{margin:4px 0;max-width:90ch}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+</head>
+<body>
+<header class="top">
+  <h1 class="wm"><span class="w1">Nổ Cái Bùm</span> <span class="w2">2026</span> <span class="w3">Map</span></h1>
+  <p class="lock"><span class="r">Miền Nước Lợ</span><span class="p">Bến Tre &amp; Trà Vinh</span></p>
+  <nav aria-label="Views"><a href="#map" id="t-map">Map</a><a href="#schedule" id="t-schedule">Event schedule</a></nav>
+</header>
+
+<main>
+<section id="v-map" aria-labelledby="t-map">
+  <div class="bar-row" id="days" role="group" aria-label="Show day"></div>
+  <div class="mapgrid">
+    <div id="mapwrap"><div id="map" role="region" aria-label="Map of event venues"></div><div id="load">Loading rivers and roads…</div></div>
+    <aside id="panel"><div id="side"></div></aside>
+  </div>
+  <div class="key">
+    <span><i class="pin" style="--c:var(--city)"></i> Bến Tre city</span>
+    <span><i class="pin" style="--c:var(--batri)"></i> Ba Tri</span>
+    <span><i class="pin" style="--c:var(--mocay)"></i> Mỏ Cày &amp; Cồn Ốc</span>
+    <span><i class="pin" style="--c:var(--travinh)"></i> Trà Vinh</span>
+    <span><i class="pin hub"></i> Bus station</span>
+    <span><i class="fm"></i> Ferry or boat landing</span>
+    <span><i class="xk"></i> River crossing</span>
+  </div>
+</section>
+
+<section id="v-schedule" aria-labelledby="t-schedule" hidden>
+  <div class="wrap">
+    <p class="draft">This is the <b>draft</b> schedule from the festival's info package, which is marked not final. Some venues and times are still TBA.</p>
+    <div class="ctl" id="areas" role="group" aria-label="Filter by area"></div>
+    <div class="scroll" id="jump" aria-label="Jump to day"></div>
+    <div id="sched"></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>Venues and schedule come from the festival's draft info package and may change. Pin locations are from Google Maps and OpenStreetMap. Small river ferries change their hours and sometimes stop running, so check locally before relying on one.</p>
+  <p>Rivers, roads and coastline: © OpenStreetMap contributors (ODbL).</p>
+</footer>
+
+<script id="data" type="application/json">{"venues":[{"id":"ttvh","name":"Bến Tre Cultural Centre","area":"city","lat":10.2412303,"lng":106.3752531},{"id":"ntn","name":"Children's House (Nhà Thiếu nhi)","area":"city","lat":10.2509133,"lng":106.3579348},{"id":"mieu","name":"Miếu Bà Thiên Y A Na","area":"city","lat":10.2260778,"lng":106.3565265},{"id":"bus","name":"Bến Tre bus station","area":"hub","lat":10.267025,"lng":106.3598337},{"id":"ong","name":"Chùa Ông, Ba Tri","area":"batri","lat":10.0448292,"lng":106.5973938},{"id":"sanchim","name":"Sân Chim Vàm Hồ","area":"batri","lat":10.158125,"lng":106.6154931},{"id":"connhan","name":"Cồn Nhàn","area":"batri","lat":10.0130802,"lng":106.6863094},{"id":"vina","name":"VinaEcolife","area":"batri","lat":10.0583674,"lng":106.6143739},{"id":"conoc","name":"Cồn Ốc","area":"mocay","lat":10.1400897,"lng":106.3913213},{"id":"farm","name":"Mocay Farmstay","area":"mocay","lat":10.14273,"lng":106.3453683},{"id":"anquoi","name":"Nhà văn hoá Ấp An Quới","area":"mocay","lat":10.1422703,"lng":106.3445419},{"id":"duyen","name":"Du Yên Café","area":"mocay","lat":10.1292919,"lng":106.330477},{"id":"cho","name":"Chợ Mỏ Cày (market)","area":"mocay","lat":10.1295583,"lng":106.3345855},{"id":"vamdon","name":"Bến phà Vàm Đồn","area":"travinh","lat":10.0070106,"lng":106.356543},{"id":"aobaom","name":"Ao Bà Om & Khmer Museum","area":"travinh","lat":9.9161668,"lng":106.3049936},{"id":"basi","name":"Vila Basi","area":"travinh","lat":9.9359132,"lng":106.271703},{"id":"sadela","name":"Sadela Retreat","area":"travinh","lat":9.9853125,"lng":106.3188125}],"ferries":[{"name":"Phà Hưng Phong","what":"car ferry to Cồn Ốc","hours":"07:00–21:00","lat":10.145312,"lng":106.398828},{"name":"Phà Sơn Phú","what":"car ferry","hours":"07:00–21:00","lat":10.183863,"lng":106.374828},{"name":"Bến đò Định Thủy","what":"boat Cồn Ốc ↔ Mỏ Cày","hours":"07:00–21:00","lat":10.1519947,"lng":106.3773872},{"name":"Bến đò Thầy Tống","what":"boat Cồn Ốc ↔ Mỏ Cày","hours":"07:00–21:00","lat":10.137113,"lng":106.385484},{"name":"Phà An Đức","what":"car ferry Ba Tri ↔ Thạnh Phú","hours":"hours not yet listed","lat":10.006462,"lng":106.558391}],"events":[{"day":"all1","time":"Daily","title":["Vươn cánh bay xa, vượt qua ngàn dặm"],"type":"Exhibition","venue":"Nhà Thiếu nhi Bến Tre","v":"ntn","access":"Open to all","host":"NCB","note":""},{"day":"all1","time":"Daily","title":["Từ gốc tới ngọn"],"type":"Exhibition","venue":"Trung tâm Văn hoá Bến Tre","v":"ttvh","access":"Open to all","host":"NCB","note":""},{"day":"all1","time":"Daily","title":["nước - đất - mình, những bài tập","walking water, an exercise with the land"],"type":"Exhibition","venue":"Miếu Bà Thiên Y A Na","v":"mieu","access":"Open to all","host":"Nhà Sàn x District Berlin","note":""},{"day":"all1","time":"Daily","title":["dưới tán cây bần"],"type":"Exhibition","venue":"Trung tâm Văn hoá Bến Tre","v":"ttvh","access":"Open to all","host":"Ba con tôm","note":""},{"day":"all1","time":"Daily","title":["Duyên Đây Đẩy"],"type":"Display","venue":"Venue not listed","v":"","access":"Open to all","host":"","note":""},{"day":"all1","time":"Daily","title":["Gió Hây Hẩy – Sạp báo lưu động"],"type":"Activity","venue":"Venue not listed","v":"","access":"Open to all","host":"","note":""},{"day":"2026-12-25","time":"18:00","title":["Sự kiện khai mạc Nổ Cái Bùm 2026 – Miền nước lợ"],"type":"Opening","venue":"Trung tâm Văn hoá Bến Tre","v":"ttvh","access":"Open to all","host":"Hát sắc bùa x Seventy One Kidz x Xe đạp bay x Officine Gặp","note":""},{"day":"2026-12-26","time":"09:00","title":["bên lở bên bồi"],"type":"Talk","venue":"Sân Chim Vàm Hồ","v":"sanchim","access":"Registration · max 25 people","host":"Ba con tôm","note":""},{"day":"2026-12-26","time":"08:30","title":["Ba Tri cùng Ní Hùng"],"type":"Tour","venue":"Chùa Ông, Ba Tri","v":"ong","access":"Registration · max 25 people","host":"Ní Hùng","note":""},{"day":"2026-12-26","time":"14:00","title":["lắng rừng – bộ hành quanh rừng ngập mặn"],"type":"Tour","venue":"Cồn Nhàn","v":"connhan","access":"Registration · max 25 people","host":"Ba con tôm","note":""},{"day":"2026-12-26","time":"16:30","title":["Nhịp chuyển dòng"],"type":"Performance","venue":"Venue TBA","v":"","access":"Open to all","host":"Hiếu Ngọc & Vỹ Lân","note":""},{"day":"2026-12-26","time":"18:45","title":["Bùm cái chiếu – dòng: Mùa len trâu (2004)"],"type":"Screening","venue":"VinaEcolife","v":"vina","access":"Open to all","host":"NCB","note":""},{"day":"2026-12-26","time":"20:45","title":["Giao lưu cùng đạo diễn Nguyễn Võ Nghiêm Minh (Mùa len trâu, 2004)"],"type":"Talk","venue":"VinaEcolife","v":"vina","access":"Open to all","host":"NCB","note":""},{"day":"2026-12-27","time":"Morning","title":["Tai thở"],"type":"Tour","venue":"Venue TBA","v":"","access":"Registration · max 20 people","host":"Babau x Officine Gặp","note":""},{"day":"2026-12-27","time":"09:00","title":["xào xạc & len lỏi"],"type":"Tour","venue":"Cồn Ốc","v":"conoc","access":"Registration · max 20 people","host":"CLB Cánh Vảy","note":""},{"day":"2026-12-27","time":"15:00","title":["Thắp Thơ"],"type":"Workshop","venue":"Du Yên Cafe","v":"duyen","access":"Registration, for school students · max 25 people","host":"Thơ Thở & Chữ Cháy","note":""},{"day":"2026-12-27","time":"15:00","title":["Bến Tre – Tại sao là Dừa?","Bến Tre – Why Coconut?"],"type":"Talk","venue":"Mocay Farmstay","v":"farm","access":"Registration · max 25 people","host":"Dính Nguyễn x Tuấn Nguyễn","note":""},{"day":"2026-12-27","time":"15:45","title":["Chân Lấm Tay Bùn"],"type":"Workshop","venue":"Mocay Farmstay","v":"farm","access":"Registration · max 15 people","host":"transitscape","note":""},{"day":"2026-12-27","time":"18:00","title":["Để Cùng Chung Sống, Chúng Ta Phải Biến Đổi","To Cohabit We Must Mutate"],"type":"Performance","venue":"Mocay Farmstay","v":"farm","access":"Open to all","host":"transitscape","note":""},{"day":"2026-12-27","time":"18:45","title":["Bùm cái chiếu – bồi: Chùm phim ngắn"],"type":"Screening","venue":"Nhà văn hoá Ấp An Quới","v":"anquoi","access":"Open to all","host":"NCB","note":""},{"day":"2026-12-28","time":"07:30","title":["Duyên Đây Đẩy – Đi chợ cùng với Sao La"],"type":"Tour","venue":"Chợ Mỏ Cày","v":"cho","access":"Open to all","host":"Sao La","note":""},{"day":"2026-12-28","time":"15:00","title":["Thực hành cộng tác: Chính trị của sự tưởng tượng và những không gian trao đổi nghệ thuật","Practising Collaboration: The Politics of Imagination and Spaces for Artistic Exchange"],"type":"Talk","venue":"Mocay Farmstay","v":"farm","access":"Open to all · Vietnamese–Japanese bilingual","host":"Ars Nova & AirVine","note":""},{"day":"2026-12-28","time":"16:30","title":["Mang theo đường chân trời – Đồng bằng sông Cửu Long, Bến Tre","Carrying the Horizontal – Mekong Delta, Ben Tre"],"type":"Performance","venue":"Mocay Farmstay","v":"farm","access":"Open to all","host":"Kosuke Yamagishi","note":""},{"day":"2026-12-28","time":"17:30","title":["Tường & Nước"],"type":"Screening","venue":"Du Yên Cafe","v":"duyen","access":"Open to all","host":"Dorothee Frank","note":""},{"day":"2026-12-28","time":"19:00","title":["nước đói – chiếu phim cộng đồng"],"type":"Screening","venue":"Nhà văn hoá Ấp An Quới","v":"anquoi","access":"Open to all","host":"Ba con Tôm","note":""},{"day":"all2","time":"Daily","title":["Open Studio: Confluence of Myths","Mở xưởng: Hợp dòng Huyền tích"],"type":"Display","venue":"Bảo tàng văn hóa dân tộc Khmer, Nguyệt Hóa, Vĩnh Long","v":"aobaom","access":"Open to all","host":"Curator: Vân Biết Bay","note":""},{"day":"all2","time":"Daily","title":["Bùm cái chiếu – trôi: Chùm phim tài liệu"],"type":"Screening","venue":"Vila Basi, Bình Phú, Vĩnh Long","v":"basi","access":"Open to all","host":"NCB","note":""},{"day":"all2","time":"Daily","title":["Nắng trong sân vườn"],"type":"Exhibition","venue":"Song Lộc, Vĩnh Long","v":"","access":"Open to all","host":"Curator: Kai Nguyễn","note":""},{"day":"all2","time":"Daily","title":["Hát cho nhau nghe – Gánh hát lưu động"],"type":"Activity","venue":"At the event venues","v":"","access":"Open to all","host":"Đưa đò project","note":""},{"day":"all2","time":"Daily","title":["Gió Hây Hẩy – Sạp báo lưu động"],"type":"Activity","venue":"Venue not listed","v":"","access":"Open to all","host":"","note":""},{"day":"all2","time":"Daily","title":["Phòng đọc tại thư viện Kafka"],"type":"Activity","venue":"Vila Basi, Bình Phú, Vĩnh Long","v":"basi","access":"Open to all","host":"Thư viện Kafka","note":""},{"day":"2026-12-29","time":"10:00-14:00","title":["Đưa Đò"],"type":"Performance","venue":"Departs Bến phà Vàm Đồn (Hương Mỹ), lands at Đập Láng Thế (Nhị Long)","v":"vamdon","access":"Registration · max 30 people","host":"Đưa đò project","note":""},{"day":"2026-12-29","time":"15:00-17:30","title":["The Buoy Show #2"],"type":"Display","venue":"Nhị Long, Vĩnh Long","v":"","access":"Open to all","host":"Galleri Memphis (NOR), Curator: Espen Iden","note":""},{"day":"2026-12-29","time":"17:30-18:30","title":["Bùm cái chiếu – trôi: Chùm phim tài liệu"],"type":"Screening","venue":"Trung tâm Văn hóa Trà Vinh, Nguyệt Hóa, Vĩnh Long","v":"","access":"Open to all","host":"NCB","note":""},{"day":"2026-12-29","time":"18:00-23:00","title":["Rạp chiếu Bềnh Bồng"],"type":"Screening","venue":"Dọc sông Láng Thế, Bình Phú, Vĩnh Long","v":"","access":"Open to all","host":"Đưa đò project","note":""},{"day":"2026-12-29","time":"19:00-20:30","title":["sờ-lắc-tờ-mung – Một vở kịch ngắn của Nguyễn Thị Thanh Mai"],"type":"Play","venue":"Trung tâm Văn hóa Trà Vinh, Nguyệt Hóa, Vĩnh Long","v":"","access":"Registration · max 40 people","host":"Nguyễn Thị Thanh Mai, The Run Theatre","note":""},{"day":"2026-12-30","time":"All day","title":["Bếp cộng đồng – Trải nghiệm ẩm thực Khmer"],"type":"Activity","venue":"Trà Vinh Loop Farm, Hùng Hòa, Vĩnh Long","v":"","access":"Open to all · fee applies","host":"Trà Vinh Loop Farm","note":""},{"day":"2026-12-30","time":"08:30-11:00","title":["Chơi cùng lá dừa, tàu dừa"],"type":"Workshop","venue":"Trà Vinh Loop Farm, Hùng Hòa, Vĩnh Long","v":"","access":"Registration · max 20 people","host":"Trần Minh Tiến","note":""},{"day":"2026-12-30","time":"08:30-12:30","title":["Bắc Cà Om, Mần Som Lo"],"type":"Workshop","venue":"Bếp Khmer Chùa Ô Trao, Tiểu Cần, Vĩnh Lonh","v":"","access":"Registration · max 15 people","host":"Dự án Bắc Cà Om, Mần Som Lo","note":""},{"day":"2026-12-30","time":"13:30-17:00","title":["cuộc sống nông dân dọc dòng kênh Chánh Hội & Bàn tròn nông dân","Life along Chánh Hội canal & Farmers roundtable"],"type":"Tour","venue":"Hùng Hòa, Vĩnh Long","v":"","access":"Registration","host":"Trà Vinh Loop Farm","note":""},{"day":"2026-12-30","time":"14:30-17:30","title":["Trưng bày nhóm title working"],"type":"Display","venue":"Trà Vinh Loop Farm, Hùng Hòa, Vĩnh Long","v":"","access":"Open to all","host":"Curator: Kai Nguyễn","note":""},{"day":"2026-12-30","time":"15:30-17:00","title":["Làm báo tường dành cho thiếu nhi"],"type":"Workshop","venue":"Trà Vinh Loop Farm, Hùng Hòa, Vĩnh Long","v":"","access":"Open to all, for children","host":"Vỹ Lân, Hồng Khang","note":""},{"day":"2026-12-30","time":"18:00-20:00","title":["Bùm cái chiếu – nổi: Chùm phim thiếu nhi"],"type":"Screening","venue":"Trà Vinh Loop Farm, Hùng Hòa, Vĩnh Long","v":"","access":"Open to all","host":"NCB","note":""},{"day":"2026-12-31","time":"06:00-07:00","title":["Giải chạy bộ nghệ sĩ"],"type":"Activity","venue":"Ao Bà Om, Nguyệt Hóa, Vĩnh Long","v":"aobaom","access":"Open to all","host":"Kai Nguyễn","note":""},{"day":"2026-12-31","time":"08:00-09:30","title":["Ao Yên Ắng"],"type":"Activity","venue":"Ao Bà Om, Nguyệt Hóa, Vĩnh Long","v":"aobaom","access":"Registration","host":"Linh Trịnh – COM.","note":""},{"day":"2026-12-31","time":"09:00-13:00","title":["Phấn mắt, nhang và chả giò"],"type":"Performance","venue":"Nguyệt Hóa, Vĩnh Long","v":"","access":"Open to all","host":"Grand Crus","note":""},{"day":"2026-12-31","time":"Time TBC","title":["cùng với Grand Crus"],"type":"Talk","venue":"Studio thơm thảo, Nguyệt Hóa, Vĩnh Long","v":"","access":"Open to all","host":"Grand Crus","note":""},{"day":"2026-12-31","time":"15:30-17:00","title":["Jam chuyển động","Improv jam"],"type":"Activity","venue":"Sadela Retreat, Long Đức, Vĩnh Long","v":"sadela","access":"Open to all","host":"Linh Trịnh, Hồng Khang","note":""},{"day":"2026-12-31","time":"17:15-18:45","title":["Thảo luận-tương tác Bài Dài. Tri thức bản địa – thiết thực, cấp bách và lãng mạn."],"type":"Activity","venue":"Sadela Retreat, Long Đức, Vĩnh Long","v":"sadela","access":"Registration","host":"Linh Trịnh – COM.","note":""},{"day":"2026-12-31","time":"19:00-20:00","title":["Bùm cái chiếu – dòng: Mekong Hotel (2012)"],"type":"Screening","venue":"Sadela Retreat, Long Đức, Vĩnh Long","v":"sadela","access":"Open to all","host":"NCB","note":""},{"day":"2026-12-31","time":"19:00-20:30","title":["sờ-lắc-tờ-mung – Một vở kịch ngắn của Nguyễn Thị Thanh Mai"],"type":"Play","venue":"Trung tâm Văn hóa Trà Vinh, Nguyệt Hóa, Vĩnh Long","v":"","access":"Registration · max 40 people","host":"Nguyễn Thị Thanh Mai, The Run Theatre","note":"May be rescheduled"},{"day":"2027-01-01","time":"08:00-09:30","title":["Ao Yên Ắng"],"type":"Activity","venue":"Ao Bà Om, Nguyệt Hóa, Vĩnh Long","v":"aobaom","access":"Registration","host":"Linh Trịnh – COM.","note":""},{"day":"2027-01-01","time":"08:00-10:00","title":["(Workshop làm mặt nạ Khmer)"],"type":"Workshop","venue":"Venue TBC","v":"","access":"Registration","host":"Nghệ nhân Thạch Huỳnh Thươne","note":""},{"day":"2027-01-01","time":"10:00-12:00","title":["Open Studio Walk-through: Confluence of Myths"],"type":"Tour","venue":"Vila Basi, Bình Phú, Vĩnh Long, Ao Bà Om, Bảo tàng văn hóa dân tộc Khmer, Nguyệt Hóa, Vĩnh Long","v":"","access":"Registration","host":"Curator: Vân Biết Bay","note":""},{"day":"2027-01-01","time":"16:30-17:00","title":["Nghi lễ “Đất gửi đất cho sông”"],"type":"Activity","venue":"Ao Bà Om, Nguyệt Hóa, Vĩnh Long","v":"aobaom","access":"Open to all","host":"Linh Trịnh – COM.","note":""},{"day":"2027-01-01","time":"17:30-22:30","title":["Sự kiện bế mạc Nổ Cái Bùm 2026 – Miền nước lợ"],"type":"Closing","venue":"Ao Bà Om, Nguyệt Hóa, Vĩnh Long","v":"aobaom","access":"Open to all","host":"NCB","note":""}],"crossings":[{"river":"Cổ Chiên","a":{"name":"Bến Long Hưng II","place":"Hòa Minh, Trà Vinh side","lat":9.9471696,"lng":106.4184109,"src":"Google Maps: Bến phà Bến Luông"},"b":{"name":"Bến Luông","place":"Thạnh Thới, Thạnh Phú, Bến Tre side","lat":9.9584503,"lng":106.4224955,"src":"Google Maps: Phà Bến Luông - Hưng Long II"}},{"river":"Cổ Chiên","a":{"name":"Bến Rạch Gốc","place":"Long Hòa, Trà Vinh side","lat":9.8934139,"lng":106.5015324,"src":"Google Maps: Bến phà Rạch Gốc qua Bến Dong"},"b":{"name":"Bến Giông","place":"Bình Thạnh, Thạnh Phú, Bến Tre side","lat":9.908466,"lng":106.5086532,"src":"Google Maps: Bến đò Thạnh Phú - Bến Zong / Bến Dong"}},{"river":"Cổ Chiên","a":{"name":"Bến Bạ","place":"Hòa Minh, Trà Vinh side","lat":9.9160524,"lng":106.4779144,"src":"Google Maps: Bến phà Bến Bạ"},"b":{"name":"Bến Cà Ráng","place":"Bình Thạnh, Thạnh Phú, Bến Tre side","lat":9.9255818,"lng":106.4858437,"src":"Google Maps: Bến đò Cả Ráng - Bến Bạ"},"note":"Google Maps also has a “Bến đò Cả Ráng đi Bến Bạ” about 800 m further east, so the Cà Ráng pin is approximate."},{"river":"Cổ Chiên","a":{"name":"Bến Thủ Sau","place":"Long Hòa, Trà Vinh side","lat":9.8547037,"lng":106.5374148,"src":"Google Maps: Bến phà Long Hòa - An Quy, Thạnh Phú"},"b":{"name":"Bến Chỏi","place":"An Qui, Thạnh Phú, Bến Tre side","lat":9.866536,"lng":106.5481794,"src":"Google Maps: Đò Bến Chổi"},"note":"No Google Maps place is named Thủ Sau. This pin is the Long Hòa landing of the Long Hòa – An Qui ferry, opposite Bến Chỏi."},{"river":"Cổ Chiên","a":{"name":"Bến Bà Liêm","place":"Hòa Minh, Trà Vinh side","lat":9.925321,"lng":106.464563,"src":"Google Maps: Bến Phà Bà Liêm"},"b":{"name":"Bến Hòa Lợi","place":"Hòa Lợi, Thạnh Phú, Bến Tre side","lat":9.9413383,"lng":106.4595097,"src":"Google Maps: Bến phà Hòa Lợi - Hòa Minh"}},{"river":"Hàm Luông","a":{"name":"Phà Phú Khánh","place":"Phú Khánh, Thạnh Phú","lat":10.05326,"lng":106.44781,"src":"OpenStreetMap: Phà Phú Khánh - Hưng Lễ"},"b":{"name":"Phà Hưng Lễ","place":"Hưng Lễ, Giồng Trôm","lat":10.06445,"lng":106.45988,"src":"OpenStreetMap: Phà Hưng Lễ - Phú Khánh"}}]}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const V={};D.venues.forEach(v=>V[v.id]=v);
+const AREA={city:'Bến Tre city',batri:'Ba Tri',mocay:'Mỏ Cày & Cồn Ốc',travinh:'Trà Vinh',hub:'Bến Tre city'};
+const col=a=>a==='hub'?'var(--ink)':`var(--${a})`;
+const ORDER=['all1','2026-12-25','2026-12-26','2026-12-27','2026-12-28','all2','2026-12-29','2026-12-30','2026-12-31','2027-01-01'];
+const tk=t=>{const m=/^(\d\d):(\d\d)/.exec(t);return m?(+m[1])*60+(+m[2]):t==='All day'?0:t==='Morning'?360:t==='Daily'?-1:9999};
+D.events.sort((a,b)=>ORDER.indexOf(a.day)-ORDER.indexOf(b.day)||tk(a.time)-tk(b.time));
+const DAREA={all1:'city','2026-12-25':'city','2026-12-26':'batri','2026-12-27':'mocay','2026-12-28':'mocay',all2:'travinh','2026-12-29':'travinh','2026-12-30':'travinh','2026-12-31':'travinh','2027-01-01':'travinh'};
+const DSUB={'2026-12-30':'Tiểu Cần'};
+const DMAP={all1:'d25','2026-12-25':'d25','2026-12-26':'d26','2026-12-27':'d27','2026-12-28':'d28',all2:'tv','2026-12-29':'tv','2026-12-30':'tv','2026-12-31':'tv','2027-01-01':'tv'};
+const DAYS=[
+ {id:'all',label:'All days'},
+ {id:'d25',label:'25–28 Dec',area:'city',days:['all1','2026-12-25'],title:'Bến Tre city, 25–28 Dec',
+  note:'Three exhibitions run every day from 25 to 28 Dec. The opening is on Fri 25 Dec at 18:00 at the Cultural Centre.'},
+ {id:'d26',label:'Sat 26 Dec',area:'batri',days:['2026-12-26'],title:'Sat 26 Dec · Ba Tri',
+  note:'Ba Tri is about 35 km east of Bến Tre city. The 8:30 Chùa Ông tour and the 9:00 talk at Sân Chim Vàm Hồ overlap, and the 16:30 performance venue is TBA.'},
+ {id:'d27',label:'Sun 27 Dec',area:'mocay',days:['2026-12-27'],title:'Sun 27 Dec · Mỏ Cày & Cồn Ốc',
+  note:'Cồn Ốc is an island in the Hàm Luông river. Cars cross on the Hưng Phong or Sơn Phú ferries from the Giồng Trôm side; small boats from Định Thủy and Thầy Tống cross from Mỏ Cày. All run 07:00–21:00. The morning Tour Tai thở venue is TBA.'},
+ {id:'d28',label:'Mon 28 Dec',area:'mocay',days:['2026-12-28'],title:'Mon 28 Dec · Mỏ Cày',
+  note:'Mỏ Cày is across the Hàm Luông bridge, south-west of Bến Tre city on QL60.'},
+ {id:'tv',label:'29 Dec – 1 Jan',area:'travinh',days:['all2','2026-12-29','2026-12-30','2026-12-31','2027-01-01'],title:'29 Dec – 1 Jan · Trà Vinh',
+  note:'Small ferries cross the Cổ Chiên between the Hòa Minh and Long Hòa islands (Trà Vinh) and Thạnh Phú (Bến Tre); they are listed under All days. Only some Trà Vinh venues are pinned. Trà Vinh Loop Farm, Chùa Ô Trao, Nhị Long, Song Lộc and the Trà Vinh Cultural Centre appear in the schedule only.'}
+];
+const VDIR={ntn:'left',anquoi:'left',duyen:'left',mieu:'left',sanchim:'left',vamdon:'left'};
+let day='all';
+const eventsAt=id=>D.events.filter(e=>e.v===id);
+function dayLabel(d){
+  if(d==='all1')return 'Daily 25–28 Dec';if(d==='all2')return 'Daily 29 Dec – 1 Jan';
+  const [y,m,dd]=d.split('-').map(Number);
+  return new Date(y,m-1,dd).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+}
+function vSummary(id){
+  const ev=eventsAt(id);if(!ev.length)return '';
+  const ds=ORDER.filter(d=>ev.some(e=>e.day===d)).map(dayLabel);
+  return ds.join(', ')+' · '+ev.length+(ev.length===1?' event':' events');
+}
+const gm=(la,ln)=>`https://www.google.com/maps/search/?api=1&query=${la},${ln}`;
+
+/* map */
+const map=L.map('map',{zoomSnap:.25,zoomDelta:.5});
+map.attributionControl.setPrefix(false).addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
+[['base',250],['roads',260]].forEach(([n,z])=>{map.createPane(n).style.zIndex=z});
+const XS=D.crossings||[];
+const allB=L.latLngBounds(D.venues.map(v=>[v.lat,v.lng]).concat(XS.flatMap(x=>[[x.a.lat,x.a.lng],[x.b.lat,x.b.lng]])));
+map.fitBounds(allB,{padding:[24,24]});
+const vm={};
+function venuePopup(v){
+  const ev=eventsAt(v.id);
+  const list=ev.length?`<ul>${ev.map(e=>`<li><b>${esc(dayLabel(e.day))}${e.time&&e.time!=='Daily'?' · '+esc(e.time):''}</b> ${esc(e.title[0])}</li>`).join('')}</ul>`:'<p style="margin:0">Intercity coaches stop here and along QL60.</p>';
+  return `<h4>${esc(v.name)}</h4>${list}<p style="margin:8px 0 0"><a href="${gm(v.lat,v.lng)}">Open in Google Maps</a></p>`;
+}
+D.venues.forEach(v=>{
+  const icon=L.divIcon({className:'',html:`<span class="pin${v.area==='hub'?' hub':''}" style="--c:${col(v.area)}"></span>`,iconSize:[16,16],iconAnchor:[8,8]});
+  const m=L.marker([v.lat,v.lng],{icon,title:v.name}).addTo(map);
+  m.bindTooltip(esc(v.name),{permanent:true,direction:VDIR[v.id]||'right',offset:VDIR[v.id]?[-10,0]:[10,0],className:'lbl'});
+  m.bindPopup(()=>venuePopup(v),{maxWidth:280,maxHeight:240,autoPanPadding:[16,16]});
+  vm[v.id]=m;
+});
+const fmk=D.ferries.map(f=>L.marker([f.lat,f.lng],{icon:L.divIcon({className:'',html:'<span class="fm"></span>',iconSize:[11,11],iconAnchor:[6,6]}),title:f.name})
+  .bindTooltip(esc(f.name),{className:'lbl',direction:'top',offset:[0,-6]})
+  .bindPopup(`<h4>${esc(f.name)}</h4><p style="margin:0">${esc(f.what)}, ${esc(f.hours)}.</p><p style="margin:8px 0 0"><a href="${gm(f.lat,f.lng)}">Open in Google Maps</a></p>`).addTo(map));
+const xPopup=x=>`<h4>${esc(x.a.name)} ↔ ${esc(x.b.name)}</h4><p style="margin:0">Across the ${esc(x.river)}: ${esc(x.a.name)} (${esc(x.a.place)}) to ${esc(x.b.name)} (${esc(x.b.place)}).</p>${x.note?`<p style="margin:6px 0 0">${esc(x.note)}</p>`:''}<p style="margin:8px 0 0">Open in Google Maps: <a href="${gm(x.a.lat,x.a.lng)}">${esc(x.a.name)}</a> · <a href="${gm(x.b.lat,x.b.lng)}">${esc(x.b.name)}</a></p>`;
+const xmk=XS.map(x=>{
+  L.polyline([[x.a.lat,x.a.lng],[x.b.lat,x.b.lng]],{className:'xl',weight:2.5,interactive:false}).addTo(map);
+  return [x.a,x.b].map((e,j)=>{const o=j?x.a:x.b;
+    return L.marker([e.lat,e.lng],{icon:L.divIcon({className:'',html:'<span class="fm"></span>',iconSize:[11,11],iconAnchor:[6,6]}),title:e.name})
+      .bindTooltip(esc(e.name),{permanent:true,className:'lbl',direction:e.lat>=o.lat?'top':'bottom',offset:e.lat>=o.lat?[0,-6]:[0,6]})
+      .bindPopup(()=>xPopup(x),{maxWidth:300,autoPanPadding:[16,16]}).addTo(map)});
+});
+const AL=[['Bến Tre city',10.272,106.372,'city'],['Mỏ Cày',10.118,106.312,'mocay'],['Ba Tri',10.068,106.575,'batri'],['Cồn Ốc',10.128,106.405,'mocay'],['Trà Vinh',9.905,106.325,'travinh'],['Thạnh Phú',9.975,106.515,'x'],['Hòa Minh',9.902,106.452,'x']];
+const areaLabels=AL.map(([t,la,ln])=>L.marker([la,ln],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:`<span class="al">${esc(t)}</span>`,iconSize:null,iconAnchor:[0,8]})}).addTo(map));
+function dayVenues(id){
+  if(id==='all')return D.venues.map(v=>v.id);
+  const d=DAYS.find(x=>x.id===id);
+  return [...new Set(D.events.filter(e=>d.days.includes(e.day)&&e.v).map(e=>e.v))];
+}
+function refreshLabels(){
+  const z=map.getZoom(), on=dayVenues(day);
+  D.venues.forEach(v=>{
+    const inDay=v.area==='hub'||on.includes(v.id);
+    const thr=(v.area==='city'||v.area==='hub')?13:11.75;
+    const el=vm[v.id].getTooltip()?.getElement();if(el)el.style.display=(inDay&&z>=thr)?'':'none';
+    const pin=vm[v.id].getElement()?.querySelector('.pin');if(pin)pin.classList.toggle('dim',!inDay);
+  });
+  xmk.flat().forEach(m=>{const el=m.getTooltip()?.getElement();if(el)el.style.display=z>=12.75?'':'none'});
+  areaLabels.forEach((m,i)=>{const el=m.getElement();if(el)el.style.display=z<(AL[i][3]==='city'?12.5:11.75)?'':'none'});
+}
+map.on('zoomend',refreshLabels);
+function showVenue(id){
+  const v=V[id];map.setView([v.lat,v.lng],Math.max(map.getZoom(),14));vm[id].openPopup();
+}
+
+/* side panel */
+function renderSide(){
+  if(day==='all'){
+    const groups=['city','batri','mocay','travinh'].map(a=>{
+      const vs=D.venues.filter(v=>v.area===a||(a==='city'&&v.area==='hub'));
+      return `<h3><span class="dot" style="--c:${col(a)}"></span>${esc(AREA[a])}</h3><ul class="vl">${vs.map(v=>`<li><button type="button" data-v="${esc(v.id)}"><b>${esc(v.name)}</b><span>${esc(vSummary(v.id)||'Intercity coaches')}</span></button></li>`).join('')}</ul>`;
+    }).join('');
+    const fdot='<span class="dot" style="--c:var(--water);box-shadow:inset 0 0 0 2px var(--ink)"></span>';
+    const xli=r=>XS.map((x,i)=>x.river!==r?'':`<li><button type="button" data-x="${i}"><b>${esc(x.a.name)} ↔ ${esc(x.b.name)}</b><span>${esc(x.a.place)} to ${esc(x.b.place)}</span></button></li>`).join('');
+    const fer=`<h3>${fdot}Across the Cổ Chiên, Trà Vinh ↔ Bến Tre</h3><p class="sub">Small ferries from the Hòa Minh and Long Hòa islands to Thạnh Phú.</p><ul class="vl">${xli('Cổ Chiên')}</ul>
+      <h3>${fdot}Across the Hàm Luông</h3><ul class="vl">${D.ferries.map((f,i)=>`<li><button type="button" data-f="${i}"><b>${esc(f.name)}</b><span>${esc(f.what)} · ${esc(f.hours)}</span></button></li>`).join('')}${xli('Hàm Luông')}</ul>`;
+    $('side').innerHTML=`<h2>Venues</h2><p class="sub">Tap a venue to find it on the map and see what is on there.</p>${groups}${fer}`;
+    return;
+  }
+  const d=DAYS.find(x=>x.id===day);
+  const secs=d.days.map(dd=>{
+    const ev=D.events.filter(e=>e.day===dd);if(!ev.length)return '';
+    return `${d.days.length>1?`<h3>${esc(dayLabel(dd))}${DSUB[dd]?' · '+esc(DSUB[dd]):''}</h3>`:''}<ul class="vl">${ev.map(e=>`<li>${e.v?`<button type="button" data-v="${esc(e.v)}">`:'<button type="button" disabled>'}<b><span class="tm">${esc(e.time)}</span>${esc(e.title[0])}</b><span>${esc(e.type?e.type+' · ':'')}${esc(e.venue)}</span></button></li>`).join('')}</ul>`;
+  }).join('');
+  $('side').innerHTML=`<h2><span class="dot" style="--c:${col(d.area)}"></span>${esc(d.title)}</h2><p class="note">${esc(d.note)}</p>${secs}`;
+}
+$('side').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.v)showVenue(b.dataset.v);
+  if(b.dataset.f){const f=D.ferries[+b.dataset.f];map.setView([f.lat,f.lng],Math.max(map.getZoom(),13.5));fmk[+b.dataset.f].openPopup()}
+  if(b.dataset.x){const x=XS[+b.dataset.x];map.fitBounds([[x.a.lat,x.a.lng],[x.b.lat,x.b.lng]],{padding:[90,90],maxZoom:14.5});xmk[+b.dataset.x][0].openPopup()}
+});
+
+/* days */
+$('days').innerHTML=DAYS.map(d=>`<button type="button" class="chip" data-d="${d.id}" aria-pressed="${d.id===day}">${d.area?`<span class="sw" style="--c:${col(d.area)}"></span>`:''}${esc(d.label)}${d.area?' · '+esc(d.area==='mocay'?'Mỏ Cày':AREA[d.area]):''}</button>`).join('')+
+ '<span class="sp"></span><button type="button" class="chip" id="zArea">Whole area</button><button type="button" class="chip" id="zCity">Bến Tre city</button>';
+function setDay(id,fit){
+  day=id;document.querySelectorAll('#days [data-d]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d===id)));
+  renderSide();
+  if(fit){
+    if(id==='all')map.fitBounds(allB,{padding:[24,24]});
+    else map.fitBounds(L.latLngBounds(dayVenues(id).map(v=>[V[v].lat,V[v].lng])),{padding:[60,60],maxZoom:14});
+  }
+  refreshLabels();
+}
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)setDay(b.dataset.d,true)});
+$('zArea').addEventListener('click',()=>map.fitBounds(allB,{padding:[24,24]}));
+$('zCity').addEventListener('click',()=>map.fitBounds([[10.222,106.347],[10.268,106.38]]));
+
+/* base map */
+(async()=>{
+  const ld=$('load');
+  try{
+    const r=await fetch('basemap.json?v=2');if(!r.ok)throw 0;
+    const rd=r.body.getReader();let n=0;const parts=[];
+    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;ld.textContent=`Loading rivers and roads… ${Math.round(n/1024)} KB`}
+    const B=JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+    const add=(g,cls,pane,w)=>L.geoJSON(g,{pane,interactive:false,style:{className:cls,weight:w,stroke:!!w,fill:!w}}).addTo(map);
+    add(B.sea,'sea','base',0);add(B.water,'w','base',0);
+    add(B.city,'st','roads',1.4);add(B.road_c,'rc','roads',2);add(B.road_b,'rb','roads',2.6);add(B.road_a,'ra','roads',3.4);add(B.road_f,'rf','roads',1.6);
+    ld.remove();
+  }catch(e){ld.textContent='Could not load the river and road outlines. The venue pins still work.'}
+})();
+
+/* schedule */
+let area='all';
+const ACH=[['all','All areas'],['city','Bến Tre city'],['batri','Ba Tri'],['mocay','Mỏ Cày'],['travinh','Trà Vinh']];
+$('areas').innerHTML=ACH.map(([k,t])=>`<button type="button" class="chip" data-a="${k}" aria-pressed="${k===area}">${k!=='all'?`<span class="sw" style="--c:${col(k)}"></span>`:''}${esc(t)}</button>`).join('');
+$('areas').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;area=b.dataset.a;document.querySelectorAll('#areas [data-a]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.a===area)));renderSchedule()});
+const secTitle=d=>d==='all1'?'Every day, 25–28 Dec':d==='all2'?'Every day, 29 Dec – 1 Jan':dayLabel(d);
+function renderSchedule(){
+  const days=ORDER.filter(d=>area==='all'||DAREA[d]===area);
+  $('jump').innerHTML=days.map(d=>`<a href="#" data-j="${d}">${esc(secTitle(d))}</a>`).join('');
+  $('sched').innerHTML=days.map(d=>{
+    const ev=D.events.filter(e=>e.day===d), a=DAREA[d];
+    return `<section class="day" id="day-${d}"><h2>${esc(secTitle(d))} <span class="ar"><span class="dot" style="--c:${col(a)}"></span>${esc(DSUB[d]||AREA[a])}</span></h2>
+    <p>${ev.length} ${ev.length===1?'event':'events'} · <a href="#" data-day="${DMAP[d]}">See on the map</a></p>
+    ${ev.map(e=>`<article class="ev"><div class="t">${esc(e.time)}</div><div>
+      ${e.type?`<span class="ty">${esc(e.type)}</span>`:''}
+      <h3>${esc(e.title[0])}</h3>${e.title.slice(1).map(t=>`<p class="en">${esc(t)}</p>`).join('')}
+      <p class="meta"><span class="vn">${esc(e.venue)}</span>${e.v?`<button type="button" class="mapbtn" data-v="${esc(e.v)}" data-day="${DMAP[d]}">Map</button>`:''}</p>
+      <p class="meta">${e.access?`<span>${esc(e.access)}</span>`:''}${e.host?`<span>Host: ${esc(e.host)}</span>`:''}${e.note?`<span class="warn">${esc(e.note)}</span>`:''}</p>
+      </div></article>`).join('')}</section>`}).join('');
+}
+$('jump').addEventListener('click',e=>{const a=e.target.closest('[data-j]');if(!a)return;e.preventDefault();$('day-'+a.dataset.j)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+$('sched').addEventListener('click',e=>{
+  const b=e.target.closest('[data-v],[data-day]');if(!b)return;e.preventDefault();
+  location.hash='map';route();map.invalidateSize();
+  setDay(b.dataset.day,!b.dataset.v);
+  if(b.dataset.v)showVenue(b.dataset.v);
+  $('days').scrollIntoView({block:'start'});
+});
+
+/* views */
+function route(){
+  const s=location.hash==='#schedule'?'schedule':'map';
+  $('v-map').hidden=s!=='map';$('v-schedule').hidden=s!=='schedule';
+  $('t-map').toggleAttribute('aria-current',false);$('t-schedule').toggleAttribute('aria-current',false);
+  $(s==='map'?'t-map':'t-schedule').setAttribute('aria-current','page');
+  if(s==='map')requestAnimationFrame(()=>{map.invalidateSize();refreshLabels()});
+}
+window.addEventListener('hashchange',route);
+function sizeMap(){document.documentElement.style.setProperty('--top',(document.querySelector('.top').offsetHeight+$('days').offsetHeight+1)+'px');if($('map').offsetWidth)map.invalidateSize()}
+const ro=new ResizeObserver(sizeMap);ro.observe(document.querySelector('.top'));ro.observe($('days'));
+renderSide();renderSchedule();route();refreshLabels();
+}
+</script>
+
+</body>
+</html>
