@@ -3,7 +3,7 @@
 Map, bilingual event schedule and travel info for **Nổ Cái Bùm 2026 – Miền Nước Lợ**, an arts festival in Bến Tre and Trà Vinh, 25 Dec 2026 – 1 Jan 2027.
 
 **Live site:** https://yesctrl.github.io/ncb/ (GitHub Pages)  
-**Also on Vercel:** https://ncb-sandy.vercel.app
+**Also on Vercel:** https://ncb2026.vercel.app
 
 | File | What it is |
 |---|---|
