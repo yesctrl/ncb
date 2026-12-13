@@ -2,7 +2,8 @@
 
 Map, bilingual event schedule and travel info for **Nổ Cái Bùm 2026 – Miền Nước Lợ**, an arts festival in Bến Tre and Trà Vinh, 25 Dec 2026 – 1 Jan 2027.
 
-**Live site:** https://yesctrl.github.io/ncb/
+**Live site:** https://yesctrl.github.io/ncb/ (GitHub Pages)  
+**Also on Vercel:** https://ncb-sandy.vercel.app
 
 | File | What it is |
 |---|---|
@@ -106,6 +107,7 @@ It is plain JSON. Edit it, keep it valid, and the page redraws from it. You don'
    ```
 3. Preview locally (optional): `python -m http.server 8000` in this folder, then open http://localhost:8000.
 4. Commit to `main`. GitHub Pages republishes automatically, usually within a minute or two.
+5. Update the Vercel copy: it redeploys by itself on each push once the Vercel GitHub app has access to this repo. Until then, run `vercel deploy --prod` from a checkout linked to the `ncb` Vercel project.
 
 Inside the JSON, write `<\/` instead of `</` if text ever contains a closing tag. Ordinary text, accents and emoji need no escaping.
 
