@@ -10,7 +10,7 @@ Map, bilingual event schedule and travel info for **Nổ Cái Bùm 2026 – Mi�
 | `index.html` | The whole site: map, event schedule (Vietnamese and English), river crossings, and the Travel info tab (transport contacts, ferry hours, packing tips, with an English / Tiếng Việt switch). Uses Leaflet 1.9.4 from cdnjs. |
 | `basemap.json` | Rivers, roads and coastline drawn on the map, from OpenStreetMap. |
 | `scripts/sync_sheet.py` | Rebuilds the schedule and travel info in `index.html` from the official sheet. |
-| `.github/workflows/sync-sheet.yml` | Runs that script every day at 08:17 Vietnam time until 1 Jan 2027. |
+| `.github/workflows/sync-sheet.yml` | Runs that script every day at 08:08 Vietnam time until 1 Jan 2027. |
 | `LICENSE` | MIT licence for the code. |
 
 The schedule comes from the festival's draft info package and may change; check times and venues with the organisers. Small river ferries change hours and sometimes stop running.
@@ -37,7 +37,7 @@ The English wording (`en` fields) comes from the English version of the same pac
 
 ### Automatic daily sync
 
-Every day at **08:17 Vietnam time until 1 Jan 2027**, a GitHub Action (`.github/workflows/sync-sheet.yml`) runs `scripts/sync_sheet.py`. It:
+Every day at **08:08 Vietnam time until 1 Jan 2027**, a GitHub Action (`.github/workflows/sync-sheet.yml`) runs `scripts/sync_sheet.py`. It:
 
 1. downloads the official Vietnamese sheet and the English version (both must stay shared as "anyone with the link can view");
 2. rebuilds `events` and `travel` in `index.html` from them;
