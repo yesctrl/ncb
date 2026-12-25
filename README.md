@@ -31,7 +31,7 @@ https://docs.google.com/spreadsheets/d/1neq-x2o3h7hONuaqTAYSpPcslo3kgpGRRNBaQJLr
 | `Di chuyển` | `travel.transport` | Travel info → Getting there and around |
 | `Di chuyển đường thuỷ (Bến Tre)` | `travel.ferries` and `ferries` | Travel info → River ferries, and the ferry pins on the map |
 
-The English wording (`en` fields) comes from the English version of the same package, whose rows line up one-to-one with the Vietnamese sheet.
+The English wording (`en` fields) comes first from `scripts/english.json` (approved English kept in this repo), then from the English version of the same package. The English package is a read-only file that can lag behind the Vietnamese sheet, so its rows are only used where they still match.
 
 **Never copy** the sheet's internal columns to the site: `Đã có info?` and `NOTES` are organiser to-dos, not visitor information. The sync script never reads them. The unlabelled column P is only used to show the fixed phrase "May be rescheduled" (or "May be cancelled") when it mentions that.
 
@@ -47,11 +47,11 @@ So **for the schedule and travel info, edit the sheet, not `index.html`**: hand 
 
 How it reads the sheet:
 
-- **Dates:** the `NGÀY` cell on the first row of each day applies to the rows below it. "Xuyên suốt từ 25/12…" and "…29/12…" become the two "every day" sections.
+- **Dates:** the `NGÀY` cell on the first row of each day applies to the rows below it. "Xuyên suốt từ 25/12…" and "…28/12…" (or "…29/12…") become the two "every day" sections. The table's header row is found automatically, so rows can be added or removed above it.
 - **Map pins:** an event gets a pin when its venue text names a pinned place (for example "Ao Bà Om", "Mocay Farmstay", "Vila Basi"). A new venue appears without a Map button until a pin is added to `venues` and a matching name to `PINS` in the script.
-- **English:** taken from the same row of the English sheet when that row has the same time. If the English sheet hasn't been updated, the site keeps the last known English title for that event, or shows the Vietnamese only.
+- **English:** in this order: the approved wording in `scripts/english.json` (titles keyed by the Vietnamese main title, venues by the start of the Vietnamese venue; accents and punctuation don't matter); the same row of the English sheet, if it has the same time and type; the title's own English half (after ` | `); the last English the site had. An English venue from the English sheet is only shown when it names the same place as the Vietnamese one. To add or correct English, edit `scripts/english.json`.
 
-If the sheet's layout changes so much that the script can't read it (header moved, under 20 events, a ferry with no pin), the run **fails and changes nothing**, and GitHub emails the repo owner. To run it by hand: **Actions → Sync from the official sheet → Run workflow**, or locally `pip install openpyxl` then `python scripts/sync_sheet.py`.
+If the sheet's layout changes so much that the script can't read it (no header row found, under 20 events, a ferry with no pin), the run **fails and changes nothing**, and GitHub emails the repo owner. To run it by hand: **Actions → Sync from the official sheet → Run workflow**, or locally `pip install openpyxl` then `python scripts/sync_sheet.py`.
 
 ### Where the data lives
 
@@ -91,7 +91,7 @@ It is plain JSON. Edit it, keep it valid, and the page redraws from it. You don'
 
 | Field | Meaning |
 |---|---|
-| `day` | `YYYY-MM-DD`, or `all1` for "every day 25–28 Dec" and `all2` for "every day 29 Dec – 1 Jan". |
+| `day` | `YYYY-MM-DD`, or `all1` for "every day 25–28 Dec" and `all2` for "every day 28 Dec – 1 Jan". |
 | `time` | Shown as written: `09:00`, `10:00-14:00`, `Morning`, `All day`, `Time TBC`. Events are sorted by this within a day. |
 | `title` | Vietnamese title. The first item is the main title; any extra items show as smaller lines under it. |
 | `en` | English title. Leave it out, or make it the same as the Vietnamese, to show only one line. |
