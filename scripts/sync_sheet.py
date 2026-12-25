@@ -32,7 +32,9 @@ OPEN = '<script id="data" type="application/json">'
 
 # Schedule sheet columns (1-based): B area ... L partner. M/N are internal and never read.
 C_DATE, C_TIME, C_VENUE, C_TITLE, C_TAG, C_ACCESS, C_HOST, C_FLAG = 4, 6, 7, 8, 9, 10, 11, 16
-FIRST_ROW = 19
+# The header row (with "TÊN CHƯƠNG TRÌNH" / "PROGRAM TITLE" in column H) is looked for in these rows,
+# so adding or removing rows above the table doesn't break the sync.
+HEADER_ROWS = range(1, 41)
 
 TAG = {"Triển lãm/Exhibition": "Exhibition", "Trưng bày/Display": "Display", "Hoạt động/Activity": "Activity",
        "Trò chuyện/Talk": "Talk", "Tour": "Tour", "Trình diễn/Performance": "Performance",
@@ -43,6 +45,11 @@ VENUE = {"TBA": "Venue TBA", "TBU": "Venue TBC", "Tại các điểm diễn ra s
 ACCESS = [("Mở rộng rãi dành cho thiếu nhi", "Open to all, for children"), ("Mở rộng rãi", "Open to all"),
           ("Theo đăng ký, dành cho học sinh", "Registration, for school students"), ("Theo đăng ký", "Registration"),
           ("Tối đa", "max"), ("Có phí", "fee applies"), ("Song ngữ Việt-Nhật", "Vietnamese–Japanese bilingual")]
+# Bilingual access cells ("Mở rộng | Open to All") keep only the English half, tidied with this.
+ACCESS_EN = {"open to all": "Open to all", "register": "Registration", "registration closed": "Registration closed",
+             "tbu": "TBC", "tba": "TBC"}
+# Type labels written into the title that are not in TAG.
+TITLE_PREFIX = ["Trò chuyện và trình chiếu/Talk and screening"]
 EN_PREFIX = ["Exhibition", "Talk", "Screening", "Performance", "Workshop", "Tour", "Activity", "Display", "Play / Theater"]
 # Venue text (without accents, lower case) -> map pin id. First match wins.
 PINS = [("vam don", "vamdon"), ("nha thieu nhi", "ntn"), ("trung tam van hoa bt", "ttvh"), ("mieu ba", "mieu"),
@@ -50,7 +57,7 @@ PINS = [("vam don", "vamdon"), ("nha thieu nhi", "ntn"), ("trung tam van hoa bt"
         ("con oc", "conoc"), ("du yen", "duyen"), ("farmstay", "farm"), ("an quoi", "anquoi"),
         ("cho mo cay", "cho"), ("bao tang van hoa dan toc khmer", "aobaom"), ("ao ba om", "aobaom"),
         ("vila basi", "basi"), ("sadela", "sadela")]
-ONGOING = {"2026-12-25": "all1", "2026-12-29": "all2"}
+ONGOING = {"2026-12-25": "all1", "2026-12-28": "all2", "2026-12-29": "all2"}
 
 
 def fold(s):
@@ -104,20 +111,28 @@ def as_time(v):
     return TIME.get(t, t)
 
 
+def header_row(ws):
+    for r in HEADER_ROWS:
+        h = str(ws.cell(r, C_TITLE).value or "").upper()
+        if "CHƯƠNG TRÌNH" in h or "PROGRAM" in h:
+            return r
+    raise SystemExit(f"Schedule header not found in column H of '{ws.title}' (rows "
+                     f"{HEADER_ROWS.start}-{HEADER_ROWS.stop - 1}): the sheet layout changed.")
+
+
 def schedule_rows(ws):
     last = ws.max_row
-    val = merged_values(ws, range(FIRST_ROW, last + 1), range(2, 17))
-    if "CHƯƠNG TRÌNH" not in str(ws.cell(FIRST_ROW - 1, C_TITLE).value or "").upper() and \
-       "PROGRAM" not in str(ws.cell(FIRST_ROW - 1, C_TITLE).value or "").upper():
-        raise SystemExit("Schedule header not found in row 18, column H: the sheet layout changed.")
+    first = header_row(ws) + 1
+    val = merged_values(ws, range(first, last + 1), range(2, 17))
     out, day_cell = [], None
-    for r in range(FIRST_ROW, last + 1):
+    for r in range(first, last + 1):
         g = lambda c: val.get((r, c))
         if g(C_DATE) is not None:
             day_cell = g(C_DATE)
         if not g(C_TITLE):
             continue
-        out.append(dict(row=r, date=day_cell, time=g(C_TIME), venue=g(C_VENUE), title=g(C_TITLE), tag=g(C_TAG),
+        # pos: place under the header, used to pair a row with the same row of the English sheet.
+        out.append(dict(row=r, pos=r - first, date=day_cell, time=g(C_TIME), venue=g(C_VENUE), title=g(C_TITLE), tag=g(C_TAG),
                         access=g(C_ACCESS), host=g(C_HOST), flag=g(C_FLAG)))
     return out
 
@@ -137,8 +152,31 @@ def day_of(row):
     return start.isoformat(), as_time(t)
 
 
+def is_english(s):
+    return "đ" not in s.lower() and not any(unicodedata.category(c) == "Mn" for c in unicodedata.normalize("NFD", s))
+
+
+def words(s):
+    return {w for w in re.findall(r"\w+", fold(s)) if len(w) >= 4}
+
+
+def key(title):
+    """Title without accents or punctuation, to recognise an event whose title was only re-punctuated."""
+    return " ".join(re.findall(r"\w+", fold(title)))
+
+
+def same_place(vi, en):
+    """True if the first part of both venue names (before any comma) shares a word other than a province name."""
+    common = {"ben", "tre", "tra", "vinh", "long"}
+    w = lambda s: {x for x in re.findall(r"\w+", fold(s.split(",")[0])) if len(x) >= 2} - common
+    return bool(w(vi) & w(en))
+
+
 def access_text(a):
     s = clean(a)
+    if " | " in s:
+        s = s.rsplit(" | ", 1)[1].strip()
+    s = ACCESS_EN.get(s.lower(), s)
     for x, y in ACCESS:
         s = s.replace(x, y)
     return s.replace(" pax", " people").replace(". ", " · ").rstrip(".")
@@ -156,19 +194,22 @@ def pin_for(venue):
 
 def build_events(vi_ws, en_ws, old_events):
     vi_rows, en_rows = schedule_rows(vi_ws), schedule_rows(en_ws)
-    en_by_row = {x["row"]: x for x in en_rows}
-    old_en = {fold(e["title"][0]): (e.get("en"), e.get("venue_en")) for e in old_events}
+    en_by_pos = {x["pos"]: x for x in en_rows}
+    old_en = {key(e["title"][0]): (e.get("en"), e.get("venue_en")) for e in old_events}
     events = []
     for x in vi_rows:
         day, time = day_of(x)
         tag = clean(x["tag"])
         title = str(x["title"]).strip()
-        for p in [tag] + list(TAG):
+        for p in TITLE_PREFIX + [tag] + list(TAG):
             if p and title.startswith(p + " "):
                 title = title[len(p) + 1:]
                 break
         parts = [p.strip() for l in lines(title) for p in l.split(" | ") if p.strip()]
-        typ = TAG.get(tag, tag)
+        # A tag can carry a note in brackets, e.g. "Tour (tự túc phương tiện di chuyển)".
+        tag_note = re.search(r"\s*\((.*)\)\s*$", tag)
+        base_tag = tag[:tag_note.start()] if tag_note else tag
+        typ = TAG.get(base_tag, base_tag)
         if not typ:
             t0 = fold(parts[0])
             typ = "Opening" if "khai mac" in t0 else "Closing" if "be mac" in t0 else ""
@@ -177,11 +218,18 @@ def build_events(vi_ws, en_ws, old_events):
         flag = fold(x["flag"])
         note = "May be rescheduled" if ("doi" in flag or "reschedul" in flag) else ("May be cancelled" if ("huy" in flag or "cancel" in flag) else "")
         e = dict(day=day, time=time, title=parts, type=typ, venue=venue, v=pin_for(x["venue"]),
-                 access=access_text(x["access"]), host=", ".join(lines(x["host"])), note=note)
-        # English: same row in the English sheet, only if the rows still line up (same time cell).
-        en = en_by_row.get(x["row"])
+                 access=access_text(x["access"]), host=", ".join(lines(x["host"])).replace(":, ", ": "), note=note)
+        # English: same row in the English sheet, only if the rows still line up: same time cell, same tag,
+        # and, when the Vietnamese title carries its own English part, a word in common with it.
+        if tag_note and "tu tuc phuong tien" in fold(tag_note.group(1)):
+            e["access"] = " · ".join(x for x in (e["access"], "Bring your own transport") if x)
+        own_en = parts[1] if len(parts) > 1 and is_english(parts[1]) else None
+        en = en_by_pos.get(x["pos"])
         en_title = en_venue = None
-        if en and clean(as_time(en["time"])) == clean(as_time(x["time"])):
+        lines_up = en and clean(as_time(en["time"])) == clean(as_time(x["time"])) and \
+            (not clean(en["tag"]) or not typ or fold(en["tag"]) == fold(typ)) and \
+            (not own_en or words(own_en) & words(en["title"]))
+        if lines_up:
             en_title = clean(en["title"]).replace("\\&", "&")
             for p in EN_PREFIX:
                 if en_title.startswith(p + ": "):
@@ -189,12 +237,18 @@ def build_events(vi_ws, en_ws, old_events):
                     break
             ev = ", ".join(lines(en["venue"])) if en["venue"] else ""
             en_venue = ev if ev and ev not in ("TBA", "TBU") else None
-        elif fold(parts[0]) in old_en:
-            en_title, en_venue = old_en[fold(parts[0])]
+        elif own_en:
+            en_title = own_en
+        elif key(parts[0]) in old_en:
+            en_title, en_venue = old_en[key(parts[0])]
         if en_title:
             e["en"] = en_title
             if len(parts) > 1:
                 e["title"] = [parts[0]] + [p for p in parts[1:] if p.lower() not in en_title.lower()]
+        # The English sheet can lag behind and name a venue the Vietnamese sheet has since changed,
+        # so show the Vietnamese venue alone unless both name the same place.
+        if en_venue and not same_place(venue, en_venue):
+            en_venue = None
         if en_venue and en_venue.lower() != venue.lower():
             e["venue_en"] = en_venue
         events.append(e)
