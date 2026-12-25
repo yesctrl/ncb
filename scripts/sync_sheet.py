@@ -18,6 +18,7 @@ the expected layout, so a broken sheet never blanks the site.
 import datetime
 import io
 import json
+import os
 import re
 import sys
 import unicodedata
@@ -56,7 +57,8 @@ PINS = [("vam don", "vamdon"), ("nha thieu nhi", "ntn"), ("trung tam van hoa bt"
         ("vam ho", "sanchim"), ("chua ong", "ong"), ("con nhan", "connhan"), ("vinaecolife", "vina"),
         ("con oc", "conoc"), ("du yen", "duyen"), ("farmstay", "farm"), ("an quoi", "anquoi"),
         ("cho mo cay", "cho"), ("bao tang van hoa dan toc khmer", "aobaom"), ("ao ba om", "aobaom"),
-        ("vila basi", "basi"), ("sadela", "sadela")]
+        ("vila basi", "basi"), ("sadela", "sadela"), ("nha hang noi ttc", "ttc"), ("ba danh", "badanh"),
+        ("mo cu do chieu", "dochieu")]
 ONGOING = {"2026-12-25": "all1", "2026-12-28": "all2", "2026-12-29": "all2"}
 
 
@@ -192,10 +194,21 @@ def pin_for(venue):
     return ""
 
 
+def load_english():
+    """Approved English wording (scripts/english.json), keyed like key(): accents and punctuation ignored."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "english.json")
+    if not os.path.exists(path):
+        return dict(titles={}, venues={})
+    data = json.load(open(path, encoding="utf-8"))
+    return dict(titles={key(k): v for k, v in data.get("titles", {}).items()},
+                venues={key(k): v for k, v in data.get("venues", {}).items()})
+
+
 def build_events(vi_ws, en_ws, old_events):
     vi_rows, en_rows = schedule_rows(vi_ws), schedule_rows(en_ws)
     en_by_pos = {x["pos"]: x for x in en_rows}
     old_en = {key(e["title"][0]): (e.get("en"), e.get("venue_en")) for e in old_events}
+    english = load_english()
     events = []
     for x in vi_rows:
         day, time = day_of(x)
@@ -205,7 +218,7 @@ def build_events(vi_ws, en_ws, old_events):
             if p and title.startswith(p + " "):
                 title = title[len(p) + 1:]
                 break
-        parts = [p.strip() for l in lines(title) for p in l.split(" | ") if p.strip()]
+        parts = [p.strip(" |") for l in lines(title) for p in l.split(" | ") if p.strip(" |")]
         # A tag can carry a note in brackets, e.g. "Tour (tự túc phương tiện di chuyển)".
         tag_note = re.search(r"\s*\((.*)\)\s*$", tag)
         base_tag = tag[:tag_note.start()] if tag_note else tag
@@ -219,17 +232,24 @@ def build_events(vi_ws, en_ws, old_events):
         note = "May be rescheduled" if ("doi" in flag or "reschedul" in flag) else ("May be cancelled" if ("huy" in flag or "cancel" in flag) else "")
         e = dict(day=day, time=time, title=parts, type=typ, venue=venue, v=pin_for(x["venue"]),
                  access=access_text(x["access"]), host=", ".join(lines(x["host"])).replace(":, ", ": "), note=note)
-        # English: same row in the English sheet, only if the rows still line up: same time cell, same tag,
-        # and, when the Vietnamese title carries its own English part, a word in common with it.
         if tag_note and "tu tuc phuong tien" in fold(tag_note.group(1)):
             e["access"] = " · ".join(x for x in (e["access"], "Bring your own transport") if x)
+        # English: first the approved wording in scripts/english.json; else the same row in the English
+        # sheet, only if the rows still line up (same time cell, same tag and, when the Vietnamese title
+        # carries its own English part, a word in common with it); else the title's own English part;
+        # else the last English the page had for this title.
         own_en = parts[1] if len(parts) > 1 and is_english(parts[1]) else None
         en = en_by_pos.get(x["pos"])
         en_title = en_venue = None
         lines_up = en and clean(as_time(en["time"])) == clean(as_time(x["time"])) and \
             (not clean(en["tag"]) or not typ or fold(en["tag"]) == fold(typ)) and \
             (not own_en or words(own_en) & words(en["title"]))
-        if lines_up:
+        fixed = english["titles"].get(key(parts[0]))
+        if fixed:
+            en_title = fixed["en"]
+            parts = fixed.get("title") or [parts[0]] + [p for p in parts[1:] if not is_english(p)]
+            e["title"] = parts
+        elif lines_up:
             en_title = clean(en["title"]).replace("\\&", "&")
             for p in EN_PREFIX:
                 if en_title.startswith(p + ": "):
@@ -249,6 +269,7 @@ def build_events(vi_ws, en_ws, old_events):
         # so show the Vietnamese venue alone unless both name the same place.
         if en_venue and not same_place(venue, en_venue):
             en_venue = None
+        en_venue = next((v for k, v in english["venues"].items() if key(venue).startswith(k)), en_venue)
         if en_venue and en_venue.lower() != venue.lower():
             e["venue_en"] = en_venue
         events.append(e)

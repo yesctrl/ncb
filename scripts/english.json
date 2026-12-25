@@ -1,0 +1,29 @@
+{
+ "_about": "Approved English for the site, used before the English sheet. 'titles' is keyed by the Vietnamese main title and 'venues' by the start of the Vietnamese venue, as in the official sheet; accents, capitals and punctuation in keys are ignored. A title entry may also give 'title' to replace the Vietnamese lines shown.",
+ "titles": {
+  "nước - đất - mình, những bài tập": {"en": "water – earth – self, exercises | walking water, an exercise with the land"},
+  "Ba Tri cùng Ní Hùng": {"en": "Ba Tri Tour with Ní Hùng: bamboo-weaving village, traditional rice-wine making, Phú Lễ distillery, boat trip through the rice fields; lunch included"},
+  "TIẾNG GỌI TRÂU": {"en": "Calling the Buffalo"},
+  "NHỮNG CÁNH CỬA THỜI GIAN": {"en": "Time Gates: talk and screening with Ben G. Fodor & Dorothee Frank"},
+  "Open Studio: Confluence of Myths": {"en": "Open Studio: Confluence of Myths", "title": ["Mở xưởng: Hợp dòng Huyền tích"]},
+  "Trình diễn trên thuyền Đưa Đò": {"en": "Đưa Đò: Performance on the Ferry Boat"},
+  "Bếp cộng đồng – Trải nghiệm ẩm thực Khmer": {"en": "Community Kitchen – Traditional Khmer Cuisine"},
+  "vẽ mặt nạ chằn cùng trẻ em địa phương": {"en": "Painting Chằn (Khmer giant) masks with local children"},
+  "Trưng bày nhóm Tập tàng: Ăn và Ở": {"en": "Group Display \"Tập Tàng\": Eating and Dwelling"},
+  "Jam chuyển động": {"en": "Movement Jam (Improv Jam)"},
+  "Thảo luận-tương tác Bàn Dài. Tri thức bản địa – thiết thực, cấp bách và lãng mạn.": {"en": "Long Table Discussion: Indigenous Knowledge – Practical, Urgent and Romantic"}
+ },
+ "venues": {
+  "Hẻm Miếu Bà Thiên Y A Na": "Thiên Y A Na Temple Alley (Hẻm Miếu Bà)",
+  "Chợ Mỏ Cày": "Mỏ Cày Market",
+  "Lưu động | Pop-up": "Pop-up, moves around",
+  "Nhà hàng nổi TTC": "TTC Floating Restaurant",
+  "Mộ Cụ Đồ Chiểu, Ba Tri": "Nguyễn Đình Chiểu's Tomb, Ba Tri",
+  "Gặp nhau ở sảnh VinaEcolife": "Meet in the VinaEcolife lobby",
+  "Mocay Farmstay": "Mỏ Cày Farmstay",
+  "Studio Bến Vĩnh Trà": "Bến Vĩnh Trà Studio, Nguyệt Hóa, Vĩnh Long",
+  "Nhà múa Khmer": "Khmer Dance House, Nguyệt Hóa, Vĩnh Long",
+  "Bếp Khmer Chùa Ô Trao": "Khmer Kitchen at Ô Trao Pagoda, Tiểu Cần, Vĩnh Long",
+  "Xuất phát: Bến phà Vàm Đồn": "Departure: Vàm Đồn Ferry Terminal, Hương Mỹ; Arrival: Láng Thế Dam, Nhị Long, Vĩnh Long"
+ }
+}
